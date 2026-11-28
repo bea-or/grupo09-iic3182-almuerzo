@@ -280,6 +280,8 @@ const DATOS = {
       tags: [],
       horario: "11:00 a 23:00",
       comoComprar: "",
+      // Misma dirección que Little Caesars; corrida ~11 m al oeste para que no se tapen en el mapa.
+      coordenadas: [-33.5005338, -70.6161118],
       menu: [
         { plato: "Basic Burger + papas", precio: 8990, categorias: ["contundente", "antojo"] },
         { plato: "Classic Burger + papas", precio: 10990, categorias: ["contundente", "antojo"] },
@@ -297,6 +299,8 @@ const DATOS = {
       tags: [],
       horario: "10:00 a 20:00",
       comoComprar: "",
+      // Misma dirección que Little Caesars; corrida ~11 m al este para que no se tapen en el mapa.
+      coordenadas: [-33.5005338, -70.6158718],
       menu: [
         { plato: "Waffle salado Cheddar", precio: 5150, categorias: ["antojo", "para-el-camino"] },
         { plato: "Waffle salado Old Turkey", precio: 5150, categorias: ["antojo", "para-el-camino"] },
