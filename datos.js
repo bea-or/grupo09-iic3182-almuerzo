@@ -53,6 +53,8 @@ const DATOS = {
       tags: ["Caro"],
       horario: "8:30 a 16:00",
       comoComprar: "Elige y paga en la caja, y luego ve al mesón donde preparan tu plato frente a ti. Hay mucho ruido: repite tu pedido y revísalo antes de que lo terminen.",
+      // Centro del Edificio K según OpenStreetMap (el casino no está marcado; aproximado).
+      coordenadas: [-33.5002301, -70.6118678],
       menu: [
         { plato: "Burrito", precio: 6000, categorias: ["contundente", "para-el-camino", "saludable"] },
         { plato: "Gohan", precio: null, categorias: ["contundente", "para-el-camino", "saludable"] },
@@ -85,6 +87,8 @@ const DATOS = {
       tags: ["Económico", "Porciones pequeñas"],
       horario: "8:30 a 16:00",
       comoComprar: "Revisa el menú del día en el papel que está en la caja.",
+      // Según OpenStreetMap (café "La Roca").
+      coordenadas: [-33.5001235, -70.6132804],
       menu: [
         { plato: "Menú del día", precio: 3500, categorias: ["comida-casera"] },
         { plato: "Ensalada César", precio: null, categorias: ["liviano", "saludable"] }

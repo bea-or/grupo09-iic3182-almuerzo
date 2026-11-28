@@ -489,12 +489,25 @@
       capaMarcadores.clearLayers();
       const conUbicacion = visiblesEnLocales.filter((l) =>
         Array.isArray(l.coordenadas) && l.coordenadas.length === 2);
+      // Locales a menos de 40 m entre sí (ej: el mismo edificio) se juntan en un solo
+      // punto, porque si no se dibujan uno encima del otro y parece que hay uno solo.
+      const grupos = [];
       for (const local of conUbicacion) {
-        L.circleMarker(local.coordenadas, {
-          radius: 10, color: "#0F2A5E", weight: 2, fillColor: "#FEC60D", fillOpacity: 0.95
-        }).bindPopup(`<strong>${esc(local.nombre)}</strong><br>${esc(local.zona)}<br>`
-          + `<a href="#local-${encodeURIComponent(local.id)}">Ver detalle</a>`)
-          .bindTooltip(local.nombre)
+        const cercano = grupos.find((g) => mapa.distance(g.coordenadas, local.coordenadas) < 40);
+        if (cercano) cercano.locales.push(local);
+        else grupos.push({ coordenadas: local.coordenadas, locales: [local] });
+      }
+      for (const grupo of grupos) {
+        const n = grupo.locales.length;
+        const popup = (n > 1 ? `<strong>${n} locales aquí</strong><br>${esc(grupo.locales[0].zona)}` : "")
+          + grupo.locales.map((l) => `<div class="mapa-popup-local"><strong>${esc(l.nombre)}</strong>`
+            + (n > 1 ? "" : `<br>${esc(l.zona)}`)
+            + `<br><a href="#local-${encodeURIComponent(l.id)}">Ver detalle</a></div>`).join("");
+        L.circleMarker(grupo.coordenadas, {
+          radius: n > 1 ? 13 : 10, color: "#0F2A5E", weight: n > 1 ? 3 : 2,
+          fillColor: "#FEC60D", fillOpacity: 0.95
+        }).bindPopup(popup)
+          .bindTooltip(grupo.locales.map((l) => l.nombre).join(" · "))
           .addTo(capaMarcadores);
       }
       const faltan = visiblesEnLocales.length - conUbicacion.length;

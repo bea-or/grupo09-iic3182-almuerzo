@@ -387,3 +387,6 @@ main { max-width: var(--ancho-max); margin: 0 auto; padding: 28px 16px 56px; }
   main { padding-top: 22px; }
   .vista-titulo { font-size: 1.3rem; }
 }
+
+/* Popup del mapa cuando hay varios locales en el mismo punto */
+.mapa-popup-local { margin-top: 6px; }
