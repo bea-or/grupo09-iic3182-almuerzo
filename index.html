@@ -35,7 +35,7 @@
       <p class="vista-leyenda">Lo marcado como <span class="pc">por confirmar</span> todavía no se ha verificado en el local.</p>
       <p class="actualizacion">Última fecha de actualización: <span id="fecha-actualizacion"></span></p>
 
-      <!-- Buscador fijo arriba al desplazarse (hallazgo 9) -->
+      <!-- Buscador fijo arriba: se esconde al bajar y reaparece al subir (hallazgo 9) -->
       <div class="barra-busqueda">
         <label class="buscador">
           <span class="visualmente-oculto">Busca un local o un plato</span>
@@ -44,28 +44,9 @@
         </label>
       </div>
 
-      <!-- Filtros en la misma vista donde se buscan los locales (hallazgos 1 y 2).
-           Comparten estado con los de "Ver platos". -->
+      <!-- Filtros de lugar en la vista de locales (hallazgos 1 y 2).
+           Comparten estado con los mismos filtros de "Ver platos". -->
       <div class="filtros-locales" aria-label="Filtros de locales">
-        <div class="filtro-fila" role="group" aria-labelledby="fl-precio">
-          <span id="fl-precio" class="filtro-etiqueta">¿Cuánto quieres gastar?</span>
-          <div class="chips" data-grupo="precio">
-            <button type="button" class="chip" data-valor="3500" aria-pressed="false">Hasta $3.500</button>
-            <button type="button" class="chip" data-valor="5500" aria-pressed="false">Hasta $5.500</button>
-            <button type="button" class="chip" data-valor="sin-limite" aria-pressed="false">Sin límite</button>
-          </div>
-        </div>
-        <div class="filtro-fila" role="group" aria-labelledby="fl-tipo">
-          <span id="fl-tipo" class="filtro-etiqueta">¿Qué necesitas hoy?</span>
-          <div class="chips" data-grupo="categoria" data-multiple>
-            <button type="button" class="chip" data-valor="para-el-camino" aria-pressed="false">Para comer en el camino</button>
-            <button type="button" class="chip" data-valor="liviano" aria-pressed="false">Liviano</button>
-            <button type="button" class="chip" data-valor="contundente" aria-pressed="false">Contundente</button>
-            <button type="button" class="chip" data-valor="saludable" aria-pressed="false">Saludable</button>
-            <button type="button" class="chip" data-valor="comida-casera" aria-pressed="false">Comida casera</button>
-            <button type="button" class="chip" data-valor="antojo" aria-pressed="false">Antojo</button>
-          </div>
-        </div>
         <div class="filtro-fila" role="group" aria-labelledby="fl-ubicacion">
           <span id="fl-ubicacion" class="filtro-etiqueta">¿Dónde?</span>
           <div class="chips" data-grupo="ubicacion">
@@ -85,7 +66,7 @@
 
       <div class="acciones-filtros">
         <p id="locales-conteo" class="resultados-conteo" aria-live="polite"></p>
-        <button type="button" class="enlace-boton" data-quitar-filtros hidden>Quitar filtros</button>
+        <button type="button" class="enlace-boton" data-quitar-filtros="lugar" hidden>Quitar filtros</button>
         <button type="button" class="chip chip-mapa" id="ver-mapa" aria-pressed="false" aria-controls="panel-mapa">Ver en el mapa</button>
       </div>
 
@@ -101,7 +82,6 @@
       <h2 id="titulo-fuera" class="seccion-titulo">Fuera del campus</h2>
       <div id="locales-fuera" class="grilla-tarjetas"></div>
 
-      <p id="locales-ocultos" class="nota-ocultos" hidden></p>
       <p class="atajo-platos">¿Prefieres comparar plato por plato? <a href="#ver-platos">Ver platos →</a></p>
     </section>
 
@@ -315,12 +295,12 @@
     // que admite varias opciones a la vez y el plato debe cumplirlas todas.
     const filtros = { precio: null, categoria: [], ubicacion: null, probados: null };
 
-    function hayFiltrosDePlato() {
-      return (filtros.precio && filtros.precio !== "sin-limite") || filtros.categoria.length > 0;
+    function hayFiltrosDeLugar() {
+      return Boolean(filtros.ubicacion || filtros.probados);
     }
 
     function hayFiltros() {
-      return Boolean(filtros.precio || filtros.categoria.length || filtros.ubicacion || filtros.probados);
+      return Boolean(filtros.precio || filtros.categoria.length || hayFiltrosDeLugar());
     }
 
     // ¿El plato cumple el presupuesto y todo lo que se marcó en "¿Qué necesitas hoy?"?
@@ -336,32 +316,20 @@
       return true;
     }
 
-    // Un local cumple si al menos uno de sus platos cumple los filtros de plato.
-    function localCumple(local) {
-      if (!localCumpleLugar(local)) return false;
-      if (!hayFiltrosDePlato()) return true;
-      return (local.menu || []).some(platoCumple);
-    }
-
-    // Locales que quedan fuera solo porque aún no tienen platos o precios cargados.
-    function sinDatosParaFiltrar(local) {
-      if (!hayFiltrosDePlato() || !localCumpleLugar(local)) return false;
-      const menu = local.menu || [];
-      if (!menu.length) return true;
-      const filtraPrecio = filtros.precio && filtros.precio !== "sin-limite";
-      return filtraPrecio && !menu.some((p) => Number.isFinite(p.precio));
-    }
-
-    function quitarFiltros() {
-      filtros.precio = null;
-      filtros.categoria = [];
+    // "Quitar filtros" de "Ver locales" (data-quitar-filtros="lugar") solo quita los
+    // filtros de lugar; el de "Ver platos" quita todos.
+    function quitarFiltros(soloLugar) {
+      if (!soloLugar) {
+        filtros.precio = null;
+        filtros.categoria = [];
+      }
       filtros.ubicacion = null;
       filtros.probados = null;
       renderTodo();
     }
 
     document.querySelectorAll("[data-quitar-filtros]").forEach((b) =>
-      b.addEventListener("click", quitarFiltros));
+      b.addEventListener("click", () => quitarFiltros(b.dataset.quitarFiltros === "lugar")));
 
     // Todos los grupos de botones de filtro, de las dos vistas.
     document.querySelectorAll(".chips[data-grupo]").forEach((grupo) => {
@@ -390,7 +358,9 @@
         grupo.querySelectorAll(".chip").forEach((c) =>
           c.setAttribute("aria-pressed", String(activos.includes(c.dataset.valor))));
       });
-      document.querySelectorAll("[data-quitar-filtros]").forEach((b) => { b.hidden = !hayFiltros(); });
+      document.querySelectorAll("[data-quitar-filtros]").forEach((b) => {
+        b.hidden = b.dataset.quitarFiltros === "lugar" ? !hayFiltrosDeLugar() : !hayFiltros();
+      });
     }
 
     // ---------- Vista: Ver locales ----------
@@ -414,7 +384,7 @@
       const tags = [`<li class="tag tag-precio-local">${esc(rangoPrecios(local))}</li>`]
         .concat((local.tags || []).map((t) => `<li class="tag">${esc(t)}</li>`))
         .concat(categoriasLocal(local).map((c) =>
-          `<li class="tag tag-categoria${filtros.categoria.includes(c) ? " tag-activa" : ""}">${esc(NOMBRE_CATEGORIA[c])}</li>`))
+          `<li class="tag tag-categoria">${esc(NOMBRE_CATEGORIA[c])}</li>`))
         .join("");
       return `
         <article class="tarjeta">
@@ -448,8 +418,8 @@
 
     function renderVerLocales() {
       const buscados = locales.filter(coincideBusqueda);
-      visiblesEnLocales = buscados.filter(localCumple);
-      const ocultosSinDatos = buscados.filter(sinDatosParaFiltrar);
+      // En esta vista solo se filtra por lugar; precio y categoría están en "Ver platos".
+      visiblesEnLocales = buscados.filter(localCumpleLugar);
 
       for (const ubicacion of ["dentro", "fuera"]) {
         const lista = visiblesEnLocales.filter((l) => l.ubicacion === ubicacion);
@@ -459,8 +429,7 @@
         let vacio = "Ningún local de esta sección cumple los filtros.";
         if (textoBusqueda.trim() && !buscados.some((l) => l.ubicacion === ubicacion)) {
           vacio = "Ningún local de esta sección coincide con la búsqueda.";
-        } else if (filtros.probados && !hayFiltrosDePlato() &&
-                   buscados.some((l) => l.ubicacion === ubicacion)) {
+        } else if (filtros.probados && buscados.some((l) => l.ubicacion === ubicacion)) {
           vacio = "Ya probaste todos los locales de esta sección.";
         }
         $("locales-" + ubicacion).innerHTML = lista.length
@@ -472,16 +441,6 @@
       $("locales-conteo").textContent = visiblesEnLocales.length === total
         ? plural(total, "local", "locales")
         : `Mostrando ${visiblesEnLocales.length} de ${plural(total, "local", "locales")}`;
-
-      // Avisar en vez de ocultar sin explicación a los locales sin datos (hallazgo 5).
-      const nota = $("locales-ocultos");
-      if (ocultosSinDatos.length) {
-        nota.hidden = false;
-        nota.textContent = `No aparecen ${plural(ocultosSinDatos.length, "local", "locales")} porque aún no `
-          + `tienen platos o precios confirmados: ${ocultosSinDatos.map((l) => l.nombre).join(", ")}.`;
-      } else {
-        nota.hidden = true;
-      }
 
       renderMapa();
     }
@@ -667,6 +626,21 @@
       if (cambioDeVista && !(rutaAnterior || "").startsWith("local-")) window.scrollTo(0, 0);
       rutaAnterior = ruta;
     }
+
+    // ---------- Buscador: se esconde al bajar y reaparece al subir ----------
+    const barraBusqueda = document.querySelector(".barra-busqueda");
+    const UMBRAL_SCROLL = 8; // px que hay que moverse para que cambie (evita parpadeos)
+    let ultimoScroll = window.scrollY;
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      const delta = y - ultimoScroll;
+      if (Math.abs(delta) < UMBRAL_SCROLL) return;
+      ultimoScroll = y;
+      // Solo se esconde si ya se pasó su lugar original y no se está escribiendo en él.
+      const pasoSuLugar = barraBusqueda.previousElementSibling.getBoundingClientRect().bottom < 0;
+      const escribiendo = barraBusqueda.contains(document.activeElement);
+      barraBusqueda.classList.toggle("oculta", delta > 0 && pasoSuLugar && !escribiendo);
+    }, { passive: true });
 
     renderTodo();
     window.addEventListener("hashchange", enrutar);
